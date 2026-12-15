@@ -482,23 +482,28 @@ async function order(){
   const msg = waMsg(o), wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
   if (!SB_ON){ openWA(msg); return; }
   sending = true; const btn = $("#send"); btn.disabled = true; btn.textContent = "Envoi en cours…";
-  try {
-    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/place_order", { method:"POST",
-      headers:{ ...SB_HEAD(), "Content-Type":"application/json" },
-      body:JSON.stringify({ o }) });
-    if (!r.ok){ let d = ""; try { const j = await r.json(); d = j.message || j.hint || JSON.stringify(j); } catch(x){} throw new Error(r.status + " " + d); }
+    try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/place_order", {
+      method: "POST",
+      headers: {
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": "Bearer " + SUPABASE_ANON_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ o: o })
+    });
+    if (!r.ok) {
+      const txt = await r.text();
+      throw new Error(r.status + " " + txt);
+    }
     cart = {}; save(); render(); drawCart();
     $("#lines").innerHTML = `<div class="done"><h3>Commande ${o.ref} envoyée ✅</h3>
       <p>Nous l'avons bien reçue et nous vous contactons très vite pour confirmer.</p>
       <p>${esc(payNote(pay, o.total, fee))}</p>
       <a class="btn send" href="${wa}" target="_blank" rel="noopener">Envoyer aussi le détail sur WhatsApp</a></div>`;
-  } catch(e){
-    const m = String(e.message || e);
-    err.innerHTML = /indisponible/.test(m)
-      ? `Un produit n'est plus disponible (${esc(m.replace(/^\d+\s*/, ""))}). Rafraîchissez la page puis recommencez.`
-      : `L'envoi automatique a échoué. <a href="${wa}" target="_blank" rel="noopener">Envoyer la commande par WhatsApp</a><br><small>Détail technique : ${esc(m)}</small>`;
-  } finally { sending = false; btn.disabled = false; btn.textContent = "Valider la commande"; }
-}
+  } catch(e) {
+    err.innerHTML = `L'envoi automatique a échoué (${e.message}). <a href="${wa}" target="_blank" rel="noopener">Envoyer la commande par WhatsApp</a>`;
+  }
 
 /* ============ ÉVÉNEMENTS ============ */
 const openDrawer = v => { if (v) drawCart(); $("#drawer").classList.toggle("on",v); $("#veil").classList.toggle("on",v); $("#drawer").setAttribute("aria-hidden",!v); document.body.style.overflow = v ? "hidden" : ""; };
