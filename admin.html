@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Administration – Nathy Exotic Fruits</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--orange:#FF8024;--forest:#0E3B26;--ink:#1B2A21;--muted:#5d6b63;--line:#eadfd3;--peach:#FFF1E4;--red:#b3261e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;color:var(--ink);background:#f6f2ec;line-height:1.45;padding-bottom:80px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0}
+header{position:sticky;top:0;z-index:5;background:var(--forest);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header img{height:40px;background:#fff;border-radius:10px;padding:2px 6px}
+header h1{font-size:1.05rem;flex:1}
+.btn{background:var(--orange);color:var(--ink);font-weight:700;padding:11px 16px;border-radius:12px}
+.btn.ghost{background:transparent;border:2px solid rgba(255,255,255,.5);color:#fff}
+.wrap{max-width:760px;margin:0 auto;padding:14px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tools input{grid-column:1/-1}
+input,select{width:100%;padding:11px 12px;border:2px solid var(--line);border-radius:12px;background:#fff}
+input:focus,select:focus{border-color:var(--orange);outline:0}
+.login{max-width:380px;margin:60px auto;background:#fff;padding:24px;border-radius:18px;display:grid;gap:12px}
+.login h2{font-size:1.3rem}
+.err{color:var(--red);font-size:.9rem;min-height:1.2em}
+.pc{background:#fff;border:2px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;display:grid;gap:10px}
+.pc.new{border-color:var(--orange)}
+.top{display:flex;gap:12px;align-items:center}
+.th{width:54px;height:54px;border-radius:12px;background:var(--peach);display:grid;place-items:center;font-size:1.9rem;overflow:hidden;flex:none}
+.th img{width:100%;height:100%;object-fit:cover}
+.nm{flex:1;min-width:0}.nm b{display:block}.nm small{color:var(--muted)}
+.sw{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem;cursor:pointer;flex:none}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{width:46px;height:28px;border-radius:99px;background:#c9c2b8;position:relative;transition:.2s;flex:none}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:#2FA83D}.sw input:checked+i::after{left:21px}
+.sw input:focus-visible+i{outline:3px solid var(--orange)}
+.orow{display:grid;grid-template-columns:1fr 1fr 42px;gap:8px;margin-bottom:8px}
+.rm{background:var(--peach);border-radius:12px;font-size:1rem}
+.lnk{background:none;color:var(--forest);font-weight:700;text-align:left;padding:4px 0;text-decoration:underline}
+details{border-top:1px dashed var(--line);padding-top:10px}summary{font-weight:700;cursor:pointer;padding:6px 0}
+details label{display:grid;gap:4px;font-size:.88rem;font-weight:600;margin-top:10px}
+details .sw{margin-top:14px}
+.act{display:flex;gap:10px;align-items:center}
+.save{background:var(--forest);color:#fff;font-weight:700;padding:12px 20px;border-radius:12px;flex:1}
+.del{background:#fde8e6;color:var(--red);font-weight:700;padding:12px 16px;border-radius:12px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));translate:-50% 0;background:var(--ink);color:#fff;padding:12px 18px;border-radius:99px;font-weight:600;z-index:20;max-width:92vw}
+.empty{text-align:center;color:var(--muted);padding:40px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <h2>Administration Nathy</h2>
+  <input id="em" type="email" placeholder="E-mail" autocomplete="username">
+  <input id="pw" type="password" placeholder="Mot de passe" autocomplete="current-password">
+  <div class="err" id="lerr" role="alert"></div>
+  <button class="btn" id="go">Se connecter</button>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <img src="logo.png" alt="">
+    <h1>Mes produits</h1>
+    <button class="btn" id="newBtn">+ Nouveau produit</button>
+    <button class="btn ghost" id="out">Quitter</button>
+  </header>
+  <div class="wrap">
+    <div class="tools">
+      <input id="s" type="search" placeholder="Rechercher un produit">
+      <select id="fc"></select>
+      <select id="fs">
+        <option value="">Tous les produits</option>
+        <option value="out">En rupture</option>
+        <option value="hidden">Masqués</option>
+      </select>
+    </div>
+    <div id="list"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const slug = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const CATS = { fruits:"Fruits", jus:"Jus, smoothies et pulpes", legumes:"Légumes", epicerie:"Confitures, miel, huiles", niambane:"Niambane" };
+let rows = [], tt;
+
+function toast(t){ const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => el.hidden = true, 2800); }
+
+/* ---------- Connexion (sans bibliothèque) ---------- */
+const SESS = "nef-session";
+let sess = null; try { sess = JSON.parse(localStorage.getItem(SESS)); } catch(e){}
+const H = (x = {}) => ({ apikey:SUPABASE_ANON_KEY, ...(sess ? { Authorization:"Bearer " + sess.access_token } : {}), ...x });
+const keep = j => { sess = { access_token:j.access_token, refresh_token:j.refresh_token, exp:Date.now() + (j.expires_in - 60) * 1000 }; localStorage.setItem(SESS, JSON.stringify(sess)); };
+async function fresh(){
+  if (!sess || Date.now() < sess.exp) return;
+  const r = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", { method:"POST", headers:{ apikey:SUPABASE_ANON_KEY, "Content-Type":"application/json" }, body:JSON.stringify({ refresh_token:sess.refresh_token }) });
+  if (!r.ok){ localStorage.removeItem(SESS); location.reload(); return; }
+  keep(await r.json());
+}
+async function api(path, o = {}){
+  await fresh();
+  const r = await fetch(SUPABASE_URL + path, { ...o, headers:H(o.headers) });
+  if (!r.ok){ let m = "erreur " + r.status; try { const j = await r.json(); m = j.message || j.msg || j.error_description || m; } catch(e){} throw new Error(m); }
+  return r.status === 204 ? null : r.json().catch(() => null);
+}
+const rest = (method, q, body) => api("/rest/v1/products" + q, { method, headers:{ "Content-Type":"application/json", Prefer:"return=minimal" }, body:body ? JSON.stringify(body) : undefined });
+const tryit = async f => { try { await f(); return null; } catch(e){ return e; } };
+
+if (typeof SUPABASE_URL === "undefined" || SUPABASE_URL.includes("VOTRE")){
+  $("#login").hidden = false; $("#login").innerHTML = "<h2>Configuration manquante</h2><p>Renseignez l'adresse et la clé Supabase dans config.js.</p>";
+} else if (sess) start(); else $("#login").hidden = false;
+
+$("#go").onclick = async () => {
+  $("#lerr").textContent = "";
+  const r = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=password", { method:"POST", headers:{ apikey:SUPABASE_ANON_KEY, "Content-Type":"application/json" },
+    body:JSON.stringify({ email:$("#em").value.trim(), password:$("#pw").value }) });
+  if (!r.ok) return $("#lerr").textContent = "E-mail ou mot de passe incorrect.";
+  keep(await r.json()); $("#login").hidden = true; start();
+};
+$("#pw").addEventListener("keydown", e => { if (e.key === "Enter") $("#go").click(); });
+$("#out").onclick = () => { localStorage.removeItem(SESS); location.reload(); };
+
+async function start(){
+  $("#app").hidden = false;
+  $("#fc").innerHTML = `<option value="">Toutes les catégories</option>` + Object.entries(CATS).map(([k,v]) => `<option value="${k}">${v}</option>`).join("");
+  await load();
+}
+async function load(){
+  try { rows = await api("/rest/v1/products?select=*&order=category,sort,created_at"); draw(); }
+  catch(e){ toast("Erreur : " + e.message); }
+}
+
+/* ---------- Affichage ---------- */
+const optRow = o => `<div class="orow"><input class="ol" placeholder="Format (ex : 1 kg)" value="${esc(o.label)}">
+  <input class="op" type="number" inputmode="numeric" min="0" step="50" placeholder="Prix FCFA" value="${o.price ?? ""}">
+  <button class="rm" data-act="rmopt" aria-label="Retirer ce format">✕</button></div>`;
+
+function card(p){
+  const isNew = !p;
+  p = p || { name:"", category:"fruits", emoji:"", tag:"", image_url:"", options:[{ label:"", price:null }], in_stock:true, visible:true };
+  return `<article class="pc ${isNew ? "new" : ""}" data-id="${isNew ? "new" : p.id}" data-img="${esc(p.image_url || "")}">
+    <div class="top">
+      <div class="th">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : `<span>${esc(p.emoji || "🍽️")}</span>`}</div>
+      <div class="nm"><b>${esc(p.name) || "Nouveau produit"}</b><small>${CATS[p.category]}${p.visible ? "" : " · masqué"}</small></div>
+      <label class="sw"><input type="checkbox" class="stock" ${p.in_stock ? "checked" : ""}><i></i><span>En stock</span></label>
+    </div>
+    <div class="opts">${p.options.map(optRow).join("")}</div>
+    <button class="lnk" data-act="addopt">+ Ajouter un format</button>
+    <details ${isNew ? "open" : ""}><summary>Modifier le produit</summary>
+      <label>Nom<input class="f-name" value="${esc(p.name)}"></label>
+      <label>Catégorie<select class="f-cat">${Object.entries(CATS).map(([k,v]) => `<option value="${k}" ${k === p.category ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      <label>Emoji affiché quand il n'y a pas de photo<input class="f-emoji" value="${esc(p.emoji)}" maxlength="4"></label>
+      <label>Étiquette (ex : Nouveauté)<input class="f-tag" value="${esc(p.tag)}"></label>
+      <label>Photo<input type="file" class="f-file" accept="image/*"></label>
+      <label class="sw"><input type="checkbox" class="vis" ${p.visible ? "checked" : ""}><i></i><span>Visible sur le site</span></label>
+    </details>
+    <div class="act"><button class="save" data-act="save">Enregistrer</button>
+      ${isNew ? `<button class="lnk" data-act="cancel">Annuler</button>` : `<button class="del" data-act="del">Supprimer</button>`}</div>
+  </article>`;
+}
+function draw(){
+  const q = $("#s").value.trim().toLowerCase(), c = $("#fc").value, f = $("#fs").value;
+  const keep = $("#list .pc.new") ? card() : "";
+  const items = rows.filter(p => (!q || p.name.toLowerCase().includes(q)) && (!c || p.category === c)
+    && (!f || (f === "out" ? !p.in_stock : !p.visible)));
+  $("#list").innerHTML = keep + (items.map(card).join("") || (keep ? "" : `<div class="empty">Aucun produit.</div>`));
+}
+["input","change"].forEach(ev => { $("#s").addEventListener(ev, draw); $("#fc").addEventListener(ev, draw); $("#fs").addEventListener(ev, draw); });
+$("#newBtn").onclick = () => { if (!$("#list .pc.new")) $("#list").insertAdjacentHTML("afterbegin", card()); $("#list .pc.new .f-name").focus(); scrollTo({ top:0, behavior:"smooth" }); };
+
+/* ---------- Actions ---------- */
+$("#list").addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const el = b.closest(".pc"), id = el.dataset.id, a = b.dataset.act;
+  if (a === "addopt") el.querySelector(".opts").insertAdjacentHTML("beforeend", optRow({ label:"", price:null }));
+  else if (a === "rmopt") b.closest(".orow").remove();
+  else if (a === "cancel") el.remove();
+  else if (a === "save") save(el, b);
+  else if (a === "del"){
+    if (!confirm("Supprimer définitivement « " + el.querySelector(".nm b").textContent + " » ?")) return;
+    const error = await tryit(() => rest("DELETE", "?id=eq." + id));
+    toast(error ? "Erreur : " + error.message : "Produit supprimé"); if (!error) load();
+  }
+});
+$("#list").addEventListener("change", async e => {
+  const el = e.target.closest(".pc"); if (!el) return;
+  if (e.target.classList.contains("stock") && el.dataset.id !== "new"){
+    const error = await tryit(() => rest("PATCH", "?id=eq." + el.dataset.id, { in_stock:e.target.checked }));
+    toast(error ? "Erreur : " + error.message : e.target.checked ? "Remis en stock" : "Marqué en rupture");
+    const r = rows.find(x => x.id === el.dataset.id); if (r && !error) r.in_stock = e.target.checked;
+  }
+  if (e.target.classList.contains("f-file") && e.target.files[0]) upload(el, e.target.files[0]);
+});
+
+async function shrink(file){
+  const bmp = await createImageBitmap(file), s = Math.min(1, 900 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, "image/jpeg", .82));
+}
+async function upload(el, file){
+  toast("Envoi de la photo…");
+  try {
+    const blob = await shrink(file), name = el.querySelector(".f-name").value || "produit";
+    const path = `${Date.now()}-${slug(name) || "photo"}.jpg`;
+    const up = await tryit(() => api("/storage/v1/object/produits/" + path, { method:"POST", headers:{ "Content-Type":"image/jpeg" }, body:blob }));
+    if (up) throw up;
+    const url = `${SUPABASE_URL}/storage/v1/object/public/produits/${path}`;
+    el.dataset.img = url; el.querySelector(".th").innerHTML = `<img src="${url}" alt="">`;
+    toast("Photo prête : appuyez sur Enregistrer");
+  } catch(err){ toast("Photo non envoyée : " + (err.message || err)); }
+}
+async function save(el, btn){
+  const id = el.dataset.id;
+  const options = [...el.querySelectorAll(".orow")].map(r => ({ label:r.querySelector(".ol").value.trim(),
+    price:r.querySelector(".op").value === "" ? null : Math.round(+r.querySelector(".op").value) })).filter(o => o.label);
+  const name = el.querySelector(".f-name").value.trim();
+  if (!name) return toast("Indiquez le nom du produit");
+  if (!options.length) return toast("Ajoutez au moins un format (ex : 1 kg)");
+  const category = el.querySelector(".f-cat").value;
+  const rec = { name, category, emoji:el.querySelector(".f-emoji").value.trim() || null, tag:el.querySelector(".f-tag").value.trim() || null,
+    image_url:el.dataset.img || null, options, in_stock:el.querySelector(".stock").checked, visible:el.querySelector(".vis").checked };
+  btn.disabled = true;
+  let error;
+  if (id === "new"){
+    const min = Math.min(0, ...rows.filter(r => r.category === category).map(r => r.sort));
+    rec.sort = min - 1; error = await tryit(() => rest("POST", "", rec));
+  } else error = await tryit(() => rest("PATCH", "?id=eq." + id, rec));
+  btn.disabled = false;
+  toast(error ? "Erreur : " + error.message : "Enregistré ✅");
+  if (!error) load();
+}
+</script>
+</body>
+</html>
