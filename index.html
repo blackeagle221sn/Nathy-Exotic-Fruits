@@ -492,8 +492,9 @@ async function order(){
       <p>Nous l'avons bien reçue et nous vous contactons très vite pour confirmer.</p>
       <p>${esc(payNote(pay, o.total, fee))}</p>
       <a class="btn send" href="${wa}" target="_blank" rel="noopener">Envoyer aussi le détail sur WhatsApp</a></div>`;
-  } catch(e){
-    err.innerHTML = `L'envoi automatique a échoué. <a href="${wa}" target="_blank" rel="noopener">Envoyer la commande par WhatsApp</a>`;
+ } catch(e){
+  err.innerHTML = `L'envoi automatique a échoué (${e.message}). <a href="${wa}" target="_blank" rel="noopener">Envoyer la commande par WhatsApp</a>`;
+}
   } finally { sending = false; btn.disabled = false; btn.textContent = "Valider la commande"; }
 }
 
