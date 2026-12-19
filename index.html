@@ -63,6 +63,12 @@ button{cursor:pointer;border:0;background:none}
 @keyframes drift{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-18px) rotate(4deg)}}
 .wave{position:absolute;left:0;right:0;bottom:-1px;height:70px;fill:#fff}
 
+.hero-bg{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:0;transition:opacity .6s}
+.hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,59,38,.93) 0%,rgba(14,59,38,.74) 45%,rgba(14,59,38,.22) 100%)}
+.hero.has-img .hero-bg{opacity:1}
+.hero.has-img .orbit{display:none}
+@media (max-width:860px){.hero-bg::after{background:linear-gradient(180deg,rgba(14,59,38,.88),rgba(14,59,38,.55))}}
+
 /* PROMISES */
 .promises{max-width:1180px;margin:-48px auto 0;padding:0 16px;position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .promise{background:#fff;border:2px solid var(--line);border-radius:var(--r-md);padding:18px 20px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 30px -18px rgba(14,59,38,.45)}
@@ -209,6 +215,7 @@ footer{background:var(--ink);color:#d6e2da;padding:40px 20px calc(40px + env(saf
 </header>
 
 <section class="hero" id="top">
+  <div class="hero-bg" id="heroBg"></div>
   <div class="hero-in">
     <div>
       <h1>Des fruits du monde entier, livrés chez vous à Dakar.</h1>
@@ -355,10 +362,10 @@ const save = () => { try { localStorage.setItem("nathy-cart", JSON.stringify(car
 const sel = {}; // option choisie par produit
 
 /* image : essaie .jpg, .png, .webp dans /images/, sinon l'emoji reste */
+const imgCands = s => { const o = []; [s, s.replace(/-/g,"_")].forEach(b => ["jpg","png","webp"].forEach(e => o.push("images/" + b + "." + e))); return o; };
 window.imgFail = function(el){
-  const exts = ["jpg","png","webp"]; const i = +el.dataset.i + 1;
-  if (i < exts.length) { el.dataset.i = i; el.src = "images/" + el.dataset.s + "." + exts[i]; }
-  else el.remove();
+  const c = imgCands(el.dataset.s), i = +el.dataset.i + 1;
+  if (i < c.length) { el.dataset.i = i; el.src = c[i]; } else el.remove();
 };
 
 /* ============ RENDU ============ */
@@ -377,7 +384,7 @@ function card(p, idx){
     <div class="pic t-${p.cat}">
       ${p.tag ? `<span class="tag">${p.tag}</span>` : ""}
       <span class="em" aria-hidden="true">${p.emoji}</span>
-      <img src="${p.image_url || "images/"+slug(p.name)+".jpg"}" data-s="${slug(p.name)}" data-i="${p.image_url?9:0}" alt="${esc(p.name)}" loading="lazy" onerror="imgFail(this)">
+      <img src="${p.image_url || imgCands(slug(p.name))[0]}" data-s="${slug(p.name)}" data-i="${p.image_url?99:0}" alt="${esc(p.name)}" loading="lazy" onerror="imgFail(this)">
     </div>
     <div class="body">
       <h3>${esc(p.name)}</h3>
@@ -532,6 +539,17 @@ const io = new IntersectionObserver(es => es.forEach(en => {
   if (en.isIntersecting) document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.chip === en.target.id));
 }), { rootMargin:"-45% 0px -50% 0px" });
 const observe = () => document.querySelectorAll(".sec").forEach(s => io.observe(s));
+
+/* image d'accueil */
+(function(){
+  const ex = ["jpg","jpeg","png","webp"], el = $("#heroBg"); let i = 0;
+  (function next(){
+    if (i >= ex.length) return;
+    const u = "images/hero." + ex[i++], im = new Image();
+    im.onload = () => { el.style.backgroundImage = 'url("' + u + '")'; $(".hero").classList.add("has-img"); };
+    im.onerror = next; im.src = u;
+  })();
+})();
 
 /* init */
 $("#fZone").innerHTML = ZONES.map((z,i)=>`<option value="${i}">${z[0]}${z[1]!=null?" — "+fmt(z[1]):""}</option>`).join("");
